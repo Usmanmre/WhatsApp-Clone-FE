@@ -82,11 +82,9 @@ export default function ChatWindow({
           variables.senderId,
           variables.receiverId,
         ),
+        
         (oldMessages = []) => {
-          if (oldMessages.some((message) => message.messageId === newMessage.messageId)) {
-            return oldMessages;
-          }
-
+          console.log('Old messages:', oldMessages);
           return [...oldMessages, newMessage];
         },
       );
