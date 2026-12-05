@@ -228,13 +228,13 @@ export default function UserList({
                     </div>
 
                     <div className="mt-1 flex items-center justify-between gap-2">
-                      <p className="truncate text-xs text-slate-500">
+                      {/* <p className="truncate text-xs text-slate-500">
                         {user.lastMessage || (
                           <span className="italic text-slate-600">
                             No messages yet
                           </span>
                         )}
-                      </p>
+                      </p> */}
 
                       {!!user.unreadCount && (
                         <span className="flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-blue-500 px-1.5 text-[10px] font-bold text-white shadow-lg shadow-blue-950/30">

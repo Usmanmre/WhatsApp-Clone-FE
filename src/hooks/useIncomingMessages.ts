@@ -15,36 +15,36 @@ export function useIncomingMessages() {
 
     const socket = getSocket(userId);
 
-    const handleIncomingMessage = (message: Message) => {
-        console.log('Incoming message:', message);
-      const senderId =
-        typeof message.sender === 'string'
-          ? message.sender
-          : (message.sender as any)._id;
+   const handleIncomingMessage = (message : Message) => {
+  console.log('Incoming message:', message);
 
-      const receiverId =
-        typeof message.receiver === 'string'
-          ? message.receiver
-          : (message.receiver as any)._id;
+  if (message.receiver !== userId) return;
 
-      const otherUserId =
-        senderId === userId ? receiverId : senderId;
+  const otherUserId = message.sender;
 
-      if (receiverId !== userId) return;
-
-      queryClient.setQueryData<Message[]>(
-        chatKeys.conversation(userId, otherUserId),
-        (oldMessages = []) => {
-          const alreadyExists = oldMessages.some(
-            (existing) => existing._id === message._id,
-          );
-
-          if (alreadyExists) return oldMessages;
-
-          return [...oldMessages, message];
-        },
+  queryClient.setQueryData<Message[]>(
+    chatKeys.conversation(userId, otherUserId),
+    (oldMessages = []) => {
+      const alreadyExists = oldMessages.some(
+        (existing) => existing.messageId === message.messageId,
       );
-    };
+
+      if (alreadyExists) return oldMessages;
+
+      const newMessage: Message = {
+        messageId: message.messageId,
+        sender: message.sender,
+        receiver: message.receiver,
+        content: message.content,
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString(),
+        // isRead: false,
+      };
+
+      return [...oldMessages, newMessage];
+    },
+  );
+};
 
     socket.on('message:new', handleIncomingMessage);
 

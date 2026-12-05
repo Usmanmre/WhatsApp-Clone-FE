@@ -1,5 +1,5 @@
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useAuthStore } from '../store/auth.store';
 import type { ChatUser } from './UserList';
 
@@ -30,7 +30,7 @@ export default function ChatWindow({
   const user = useAuthStore((state) => state.user);
   const queryClient = useQueryClient();
   const onlineUsers = usePresenceStore((state) => state.onlineUsers);
-
+  const messagesEndRef = useRef<HTMLDivElement>(null);
   const {
     data: messages = [],
     isLoading,
@@ -54,6 +54,13 @@ export default function ChatWindow({
     enabled: !!user?._id && !!selectedUser?._id,
   });
 
+  useEffect(() => {
+  messagesEndRef.current?.scrollIntoView({
+    behavior: 'smooth',
+    block: 'end',
+  });
+}, [messages]);
+
   const sendMessageMutation = useMutation({
     mutationFn: ({
       receiverId,
@@ -67,13 +74,16 @@ export default function ChatWindow({
       sendMessageApi(receiverId, content, senderId),
 
     onSuccess: (newMessage, variables) => {
+      console.log('Message sent successfully:', newMessage);
+      console.log('Message sent successfully variables:', variables);
+
       queryClient.setQueryData<Message[]>(
         chatKeys.conversation(
           variables.senderId,
           variables.receiverId,
         ),
         (oldMessages = []) => {
-          if (oldMessages.some((message) => message._id === newMessage._id)) {
+          if (oldMessages.some((message) => message.messageId === newMessage.messageId)) {
             return oldMessages;
           }
 
@@ -250,8 +260,9 @@ export default function ChatWindow({
             const isMine = message.sender === user?._id;
 
             return (
+              <>
               <div
-                key={message._id}
+                key={message.messageId}
                 className={`flex ${
                   isMine ? 'justify-end' : 'justify-start'
                 }`}
@@ -303,6 +314,9 @@ export default function ChatWindow({
                   </div>
                 </div>
               </div>
+              <div ref={messagesEndRef} />
+              </>
+
             );
           })
         )}

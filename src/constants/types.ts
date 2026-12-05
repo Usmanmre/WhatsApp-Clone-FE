@@ -1,5 +1,5 @@
 export interface Message {
-  _id: string;
+  messageId: string;
   sender: string;
   receiver: string;
   content: string;
