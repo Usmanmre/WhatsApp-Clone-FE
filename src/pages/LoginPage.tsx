@@ -35,8 +35,8 @@ export default function LoginPage() {
   };
 
   return (
-    <main className="min-h-screen flex items-center justify-center bg-gradient-to-br from-blue-50 via-slate-50 to-indigo-100 px-4 py-10">
-      <section className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-8 shadow-xl shadow-slate-200/60 sm:p-10">
+    <main className="min-h-screen flex items-center justify-center bg-slate-800 px-4 py-10">
+      <section className="w-full  bg-slate-500 max-w-md rounded-2xl border border-slate-200  p-8 shadow-xl shadow-slate-200/60 sm:p-10">
 
         {/* Brand */}
         <div className="flex items-center gap-3">

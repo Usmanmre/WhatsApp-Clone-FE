@@ -9,6 +9,7 @@ export default function SignupPage() {
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [recoveryPassword, setRecoveryPassword] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
 
@@ -22,7 +23,7 @@ export default function SignupPage() {
     setLoading(true);
 
     try {
-      const data = await signupApi(trimmedEmail, password);
+      const data = await signupApi(trimmedEmail, password, recoveryPassword);
       login(data.user);
       navigate('/dashboard');
     } catch (err) {
@@ -35,8 +36,8 @@ export default function SignupPage() {
   };
 
   return (
-    <main className="min-h-screen flex items-center justify-center bg-gradient-to-br from-blue-50 via-slate-50 to-indigo-100 px-4 py-10">
-      <section className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-8 shadow-xl shadow-slate-200/60 sm:p-10">
+    <main className="min-h-screen flex items-center justify-center bg-slate-800 px-4 py-10">
+      <section className="w-full  bg-slate-500 max-w-md rounded-2xl border border-slate-200  p-8 shadow-xl shadow-slate-200/60 sm:p-10">
 
         {/* Brand */}
         <div className="flex items-center gap-3">
@@ -100,7 +101,31 @@ export default function SignupPage() {
               disabled={loading}
               className="w-full rounded-lg border border-slate-300 px-4 py-3 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10 disabled:opacity-60"
             />
+            
           </div>
+
+          <div>
+            <label
+              htmlFor="recoveryPassword"
+              className="mb-2 block text-sm font-medium text-slate-700"
+            >
+              Recovery Password
+            </label>
+
+            <input
+              id="recoveryPassword"
+              type="password"
+              placeholder="Enter your recovery password"
+              value={recoveryPassword}
+              onChange={(e) => setRecoveryPassword(e.target.value)}
+              autoComplete="current-password"
+              required
+              disabled={loading}
+              className="w-full rounded-lg border border-slate-300 px-4 py-3 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10 disabled:opacity-60"
+            />
+            
+          </div>
+
 
           {error && (
             <p role="alert" className="text-sm text-red-600">
