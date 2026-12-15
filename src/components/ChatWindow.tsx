@@ -31,6 +31,7 @@ export default function ChatWindow({
   const queryClient = useQueryClient();
   const onlineUsers = usePresenceStore((state) => state.onlineUsers);
   const messagesEndRef = useRef<HTMLDivElement>(null);
+
   const {
     data: messages = [],
     isLoading,
@@ -55,23 +56,26 @@ export default function ChatWindow({
   });
 
   useEffect(() => {
-  messagesEndRef.current?.scrollIntoView({
-    behavior: 'smooth',
-    block: 'end',
-  });
-}, [messages]);
+    messagesEndRef.current?.scrollIntoView({
+      behavior: 'smooth',
+      block: 'end',
+    });
+  }, [messages]);
 
   const sendMessageMutation = useMutation({
     mutationFn: ({
       receiverId,
       senderId,
       content,
+      device
     }: {
       receiverId: string;
       senderId: string;
       content: string;
+      device: Object;
     }) =>
-      sendMessageApi(receiverId, content, senderId),
+
+      sendMessageApi(receiverId, content, senderId, device),
 
     onSuccess: (newMessage, variables) => {
       console.log('Message sent successfully:', newMessage);
@@ -82,7 +86,7 @@ export default function ChatWindow({
           variables.senderId,
           variables.receiverId,
         ),
-        
+
         (oldMessages = []) => {
           console.log('Old messages:', oldMessages);
           return [...oldMessages, newMessage];
@@ -103,11 +107,20 @@ export default function ChatWindow({
       return;
     }
 
+    const deviceId = user.devices?._id;
+
+    if (!deviceId) {
+      console.error('Device ID not found');
+      return;
+    }
+
+
     try {
       await sendMessageMutation.mutateAsync({
         senderId: user._id,
         receiverId: selectedUser._id,
         content: content.trim(),
+        device: deviceId
       });
     } catch {
       // Mutation error is handled by TanStack Query.
@@ -173,9 +186,8 @@ export default function ChatWindow({
               /> */}
 
               <p
-                className={`text-xs ${
-                  isOnline ? 'text-emerald-400' : 'text-slate-500'
-                }`}
+                className={`text-xs ${isOnline ? 'text-emerald-400' : 'text-slate-500'
+                  }`}
               >
                 {isOnline ? 'Online' : 'Offline'}
               </p>
@@ -259,60 +271,56 @@ export default function ChatWindow({
 
             return (
               <>
-              <div
-                key={message.messageId}
-                className={`flex ${
-                  isMine ? 'justify-end' : 'justify-start'
-                }`}
-              >
                 <div
-                  className={`group max-w-[85%] sm:max-w-[70%] ${
-                    isMine ? 'items-end' : 'items-start'
-                  }`}
+                  key={message.messageId}
+                  className={`flex ${isMine ? 'justify-end' : 'justify-start'
+                    }`}
                 >
                   <div
-                    className={`rounded-2xl px-4 py-3 shadow-sm ${
-                      isMine
-                        ? 'rounded-br-md bg-gradient-to-br from-blue-600 to-indigo-600 text-white shadow-blue-950/20'
-                        : 'rounded-bl-md border border-slate-700/60 bg-[#1e293b] text-slate-100'
-                    }`}
+                    className={`group max-w-[85%] sm:max-w-[70%] ${isMine ? 'items-end' : 'items-start'
+                      }`}
                   >
-                    <p className="whitespace-pre-wrap break-words text-sm leading-6">
-                      {message.content}
-                    </p>
-                  </div>
+                    <div
+                      className={`rounded-2xl px-4 py-3 shadow-sm ${isMine
+                          ? 'rounded-br-md bg-gradient-to-br from-blue-600 to-indigo-600 text-white shadow-blue-950/20'
+                          : 'rounded-bl-md border border-slate-700/60 bg-[#1e293b] text-slate-100'
+                        }`}
+                    >
+                      <p className="whitespace-pre-wrap break-words text-sm leading-6">
+                        {message.content}
+                      </p>
+                    </div>
 
-                  <div
-                    className={`mt-1.5 flex items-center gap-1.5 px-1 ${
-                      isMine ? 'justify-end' : 'justify-start'
-                    }`}
-                  >
-                    <span className="text-[10px] font-medium text-slate-500">
-                      {new Date(message.createdAt).toLocaleTimeString([], {
-                        hour: '2-digit',
-                        minute: '2-digit',
-                      })}
-                    </span>
+                    <div
+                      className={`mt-1.5 flex items-center gap-1.5 px-1 ${isMine ? 'justify-end' : 'justify-start'
+                        }`}
+                    >
+                      <span className="text-[10px] font-medium text-slate-500">
+                        {new Date(message.createdAt).toLocaleTimeString([], {
+                          hour: '2-digit',
+                          minute: '2-digit',
+                        })}
+                      </span>
 
-                    {isMine && (
-                      <svg
-                        className="h-3.5 w-3.5 text-blue-400"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="2"
-                      >
-                        <path
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                          d="m5 12 4 4L19 6"
-                        />
-                      </svg>
-                    )}
+                      {isMine && (
+                        <svg
+                          className="h-3.5 w-3.5 text-blue-400"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="2"
+                        >
+                          <path
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            d="m5 12 4 4L19 6"
+                          />
+                        </svg>
+                      )}
+                    </div>
                   </div>
                 </div>
-              </div>
-              <div ref={messagesEndRef} />
+                <div ref={messagesEndRef} />
               </>
 
             );

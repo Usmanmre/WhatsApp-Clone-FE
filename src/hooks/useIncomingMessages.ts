@@ -16,7 +16,6 @@ export function useIncomingMessages() {
     const socket = getSocket(userId);
 
    const handleIncomingMessage = (message : Message) => {
-  console.log('Incoming message:', message);
 
   if (message.receiver !== userId) return;
 
