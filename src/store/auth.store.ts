@@ -7,6 +7,7 @@ export interface User {
   name: string;
   email: string;
   devices: Object;
+  publicKey: string;
 }
 
 interface AuthState {

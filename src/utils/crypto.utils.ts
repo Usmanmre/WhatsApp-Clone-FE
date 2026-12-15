@@ -27,16 +27,6 @@ export const generateKeyPair = async () => {
         keyPair.privateKey,
     );
 
-    console.log('Generated Key Pair:', {
-        publicKey: publicKey,
-        privateKey: privateKey,
-    });
-
-    console.log('Generated Key Pair base64:', {
-        publicKey: toBase64(publicKey),
-        privateKey: toBase64(privateKey),
-    });
-
 
     // Re-import as non-extractable for normal usage
     const securePrivateKey = await crypto.subtle.importKey(

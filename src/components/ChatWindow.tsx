@@ -18,6 +18,8 @@ import {
 
 import { usePresenceStore } from '../store/presence.store';
 import { Message } from '../constants/types';
+import { encryptMessage } from '../utils/encryption';
+import { decryptMessages } from '../utils/decryption';
 
 interface ChatWindowProps {
   selectedUser: ChatUser | null;
@@ -32,29 +34,40 @@ export default function ChatWindow({
   const onlineUsers = usePresenceStore((state) => state.onlineUsers);
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
-  const {
-    data: messages = [],
-    isLoading,
-    isError,
-    error,
-  } = useQuery({
-    queryKey: chatKeys.conversation(
-      user?._id ?? '',
-      selectedUser?._id ?? '',
-    ),
-    queryFn: () => {
-      if (!user?._id || !selectedUser?._id) {
-        throw new Error('Missing conversation information');
-      }
+ const {
+  data: messages = [],
+  isLoading,
+  isError,
+  error,
+} = useQuery({
+  queryKey: chatKeys.conversation(
+    user?._id ?? '',
+    selectedUser?._id ?? '',
+  ),
 
-      return getConversationMessagesApi(
-        selectedUser._id,
-        user._id,
-      );
-    },
-    enabled: !!user?._id && !!selectedUser?._id,
-  });
+  queryFn: async () => {
+    if (!user?._id || !selectedUser?._id || !user?.email) {
+      throw new Error('Missing conversation information');
+    }
 
+    // 1. Fetch encrypted messages
+    const encryptedMessages = await getConversationMessagesApi(
+      selectedUser._id,
+      user._id,
+    );
+
+    // 2. Decrypt messages using private key from IndexedDB
+    const decryptedMessages = await decryptMessages(
+      encryptedMessages,
+      user.email,
+    );
+
+    // 3. Return decrypted messages to React Query
+    return decryptedMessages;
+  },
+
+  enabled: !!user?._id && !!selectedUser?._id && !!user?.email,
+});
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({
       behavior: 'smooth',
@@ -98,34 +111,47 @@ export default function ChatWindow({
   });
 
   const handleSend = async () => {
-    if (
-      !user?._id ||
-      !selectedUser?._id ||
-      !content.trim() ||
-      sendMessageMutation.isPending
-    ) {
-      return;
-    }
+  if (
+    !user?._id ||
+    !selectedUser?._id ||
+    !content.trim() ||
+    sendMessageMutation.isPending
+  ) {
+    return;
+  }
 
-    const deviceId = user.devices?._id;
+  const deviceId = user.devices?._id;
+  const recipientPublicKey = selectedUser?.publicKey;
 
-    if (!deviceId) {
-      console.error('Device ID not found');
-      return;
-    }
+  if (!deviceId) {
+    console.error('Device ID not found');
+    return;
+  }
 
+  if (!recipientPublicKey) {
+    console.error('Recipient public key not found');
+    return;
+  }
 
-    try {
-      await sendMessageMutation.mutateAsync({
-        senderId: user._id,
-        receiverId: selectedUser._id,
-        content: content.trim(),
-        device: deviceId
-      });
-    } catch {
-      // Mutation error is handled by TanStack Query.
-    }
-  };
+  try {
+    // Encrypt message using recipient's public key
+    const encryptedContent = await encryptMessage(
+      content.trim(),
+      recipientPublicKey,
+    );
+
+    // Send encrypted message to backend
+    await sendMessageMutation.mutateAsync({
+      senderId: user._id,
+      receiverId: selectedUser._id,
+      content: encryptedContent,
+      device: deviceId,
+    });
+
+  } catch (error) {
+    console.error('Failed to encrypt or send message:', error);
+  }
+};
 
   if (!selectedUser) {
     return (

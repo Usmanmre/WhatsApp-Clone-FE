@@ -7,6 +7,7 @@ export interface ChatUser {
   _id: string;
   name: string;
   email: string;
+  publicKey: string;
   online?: boolean;
   lastMessage?: string;
   lastMessageTime?: string;
